@@ -614,8 +614,20 @@ referrals_merged <- caboodle_referrals_conn %>%
   filter(Class != "Outgoing") %>%
   filter(PendingReason != "Exclude from Physician to Physician Referral Reporting") %>%
   left_join(referrals) %>%
-  left_join(visits_linked)
+  left_join(visits_linked) %>%
+  collect()
 
+
+check <- caboodle_referrals_conn %>%
+  filter(Creation_Date >= as.Date("2026-01-01") & Creation_Date < report_run_date) %>%
+  group_by(ReferralKey, ReferralEpicId) %>%
+ summarise(sched_flag_rfl = case_when(n_distinct(EncounterEpicCsn[AppointmentStatus %in% c("Completed", "Default", "Scheduled", "Finalized", "No Show",
+                                                                                              # "*Not Applicable", "*Deleted",  "*Unknown", "*Unspecified", "Deleted",  "Pending", "Standby", "Hold",
+                                                                                              "Left without seen", "Canceled",
+                                                                                              "Arrived", "Unschedulable", "Checked In",
+                                                                                              "Confirmed", "Checked Out", "Rescheduled")]) >0 ~ 1, TRUE ~ 0),
+            comp_flag_rfl = case_when(n_distinct(EncounterEpicCsn[AppointmentStatus %in% c("Completed", "Arrived", "Checked In", "Checked Out")]) > 0 ~ 1, TRUE ~ 0)) %>%
+  collect()
 
 
 referrals_processed <- referrals_merged %>%
@@ -716,7 +728,7 @@ appt_not_linked <- access_raw_tbl %>%
   filter(is.na(REFERRAL_ID)) %>%
   filter(APPT_MADE_DATE >= as.Date("2026-01-01")) %>%
   dplyr::select(SITE, DEPT_SPECIALTY_NAME, DEPARTMENT_NAME, DEPARTMENT_ID, PROV_NAME_WID, 
-                MRN, PAT_NAME, PAT_ENC_CSN_ID, APPT_ENTRY_USER_NAME_WID, APPT_MADE_DTTM, APPT_DTTM, CONTACT_DATE, PRC_NAME, APPT_STATUS_NAME) %>%
+                MRN, PAT_NAME, PAT_ENC_CSN_ID, APPT_ENTRY_USER_NAME_WID, APPT_MADE_DTTM, APPT_DTTM, CONTACT_DATE, PRC_NAME, APPT_STATUS_NAME, SCHED_METHOD) %>%
   collect()
 
 
@@ -1691,7 +1703,7 @@ htmltools::browsable(
                       same_spec, same_specialty, same_dept, lead_days,
                       PAT_ENC_CSN_ID, APPT_STATUS_NAME, APPT_MADE_DTTM, APPT_DTTM,
                       SITE, DEPT_SPECIALTY_NAME, DEPARTMENT_NAME, DEPARTMENT_ID, PROV_NAME_WID, 
-                      PAT_NAME, CONTACT_DATE,  PRC_NAME, APPT_ENTRY_USER_NAME_WID) %>%
+                      PAT_NAME, CONTACT_DATE,  PRC_NAME, APPT_ENTRY_USER_NAME_WID, SCHED_METHOD) %>%
         arrange(ReceivedBySite, ReceivedBySpecialtyFromDepDim),
       style = list(fontFamily = 'Calibri',
                  fontSize = '14px'),
@@ -1851,7 +1863,7 @@ htmltools::browsable(
                       same_spec, same_specialty, same_dept, lead_days,
                       PAT_ENC_CSN_ID, APPT_STATUS_NAME, APPT_MADE_DTTM, APPT_DTTM,
                       SITE, DEPT_SPECIALTY_NAME, DEPARTMENT_NAME, DEPARTMENT_ID, PROV_NAME_WID, 
-                      PAT_NAME, CONTACT_DATE,  PRC_NAME, APPT_ENTRY_USER_NAME_WID) %>%
+                      PAT_NAME, CONTACT_DATE,  PRC_NAME, APPT_ENTRY_USER_NAME_WID, SCHED_METHOD) %>%
         arrange(SentBySite, SentBySpecialty, ReferralEpicId, APPT_DTTM),
       style = list(fontFamily = 'Calibri',
                  fontSize = '14px'),
@@ -2034,7 +2046,7 @@ htmltools::browsable(
                       same_spec, same_specialty, same_dept, lead_days,
                       PAT_ENC_CSN_ID, APPT_STATUS_NAME, APPT_MADE_DTTM, APPT_DTTM,
                       SITE, DEPT_SPECIALTY_NAME, DEPARTMENT_NAME, DEPARTMENT_ID, PROV_NAME_WID, 
-                      PAT_NAME, CONTACT_DATE,  PRC_NAME, APPT_ENTRY_USER_NAME_WID) %>%
+                      PAT_NAME, CONTACT_DATE,  PRC_NAME, APPT_ENTRY_USER_NAME_WID, SCHED_METHOD) %>%
         arrange(ReceivedBySite, ReceivedBySpecialtyFromDepDim),
       style = list(fontFamily = 'Calibri',
                  fontSize = '14px'),
